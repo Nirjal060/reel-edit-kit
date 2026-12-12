@@ -11,8 +11,9 @@ The reel-edit kit is now password-locked, and this copy is not unlocked yet.
    ```bash
    python3 ~/.claude/skills/reel-edit/scripts/update.py --force
    ```
+   (On Windows: `python "%USERPROFILE%\.claude\skills\reel-edit\scripts\update.py" --force`.)
    A password pop-up opens on the user's screen. Tell the user in one line: "Type the kit password in the pop-up."
    Never ask the user to tell you the password, and never type it yourself.
 2. If it says "Wrong password three times" or "Cancelled", stop and tell the user to ask the kit's author for the password.
-3. If no pop-up can open (not a Mac), ask the user to run that command in their own Terminal, where it asks for the password.
+3. If no pop-up can open, ask the user to run that command in their own Terminal, where it asks for the password.
 4. When it says "updated to", read `~/.claude/skills/reel-edit/SKILL.md` again (it is the full skill now) and carry on with what the user asked.

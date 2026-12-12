@@ -139,7 +139,7 @@ def main():
     # 3. checks (the kit is locked, but the people with the password still get it)
     problems = []
     words = [w.lower() for w in lines("private-words.txt")]
-    public = [REPO / f for f in ("README.md", "CLAUDE.md", "get.sh", "install.sh", "unlock.py")] + list((REPO / "skills").rglob("*"))
+    public = [REPO / f for f in ("README.md", "CLAUDE.md", "AGENTS.md", "get.sh", "get.ps1", "install.sh", "install.cmd", "unlock.py", "popup.py")] + list((REPO / "skills").rglob("*"))
     for p, txt in list(text_files(OUT)) + [(p, p.read_text()) for p in public if p.is_file()]:
         low = txt.lower()
         problems += [f"private word '{w}' in {p.relative_to(REPO)}" for w in words if w in low]
@@ -159,10 +159,11 @@ def main():
         sys.exit("NOT PUBLISHED. Fix these first (or add a replacement to scrub.txt):\n- " + "\n- ".join(problems))
 
     # 4. public files that travel with the lock: the installer and the 1.0.x bridge stub
-    shutil.copy2(UNLOCK, REPO / "unlock.py")
+    for f in ("unlock.py", "popup.py"):
+        shutil.copy2(UNLOCK.parent / f, REPO / f)
     stub = REPO / "skills" / "reel-edit" / "scripts"
     stub.mkdir(parents=True, exist_ok=True)
-    for f in ("unlock.py", "update.py"):
+    for f in ("unlock.py", "popup.py", "update.py"):
         shutil.copy2(UNLOCK.parent / f, stub / f)
 
     # 5. version
@@ -204,7 +205,7 @@ def main():
     encf.write_bytes(enc)
     share = REPO / "dist" / f"reel-edit-kit-{new}.zip"            # the zip to share: installer + locked kit
     with zipfile.ZipFile(share, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in ("install.sh", "unlock.py", "README.md", "LICENSE"):
+        for f in ("install.sh", "install.cmd", "get.ps1", "unlock.py", "popup.py", "README.md", "LICENSE"):
             z.write(REPO / f, f"reel-edit-kit/{f}")
         z.write(encf, "reel-edit-kit/kit.enc")
 

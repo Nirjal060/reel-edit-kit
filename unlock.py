@@ -65,23 +65,14 @@ def decrypt(blob, keys):
 
 
 # ---------- asking for the password ----------
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import popup                                                      # same pop-ups on Mac and Windows
+
+
 def ask_password(again=False):
     text = ("Wrong password. Try again:" if again else
             "This reel-edit kit is locked. Enter the kit password you were given:")
-    if sys.platform == "darwin" and shutil.which("osascript") and not os.environ.get("SSH_CONNECTION"):
-        r = subprocess.run(["osascript", "-e",
-                            f'text returned of (display dialog "{text}" with title "reel-edit kit: password" '
-                            f'default answer "" with hidden answer buttons {{"Cancel", "Unlock"}} '
-                            f'default button "Unlock" giving up after 600)'], capture_output=True, text=True)
-        if r.returncode == 0:
-            return r.stdout.rstrip("\n")
-        if "-128" in r.stderr:                                    # the user clicked Cancel
-            return None
-    try:
-        import getpass
-        return getpass.getpass(text + " ")                        # reads from the terminal, hidden
-    except (EOFError, OSError):
-        return None
+    return popup.password("password", text)
 
 
 def saved_keys(salt):
@@ -96,7 +87,7 @@ def saved_keys(salt):
 def save_keys(salt, keys):
     KEYFILE.parent.mkdir(parents=True, exist_ok=True)
     KEYFILE.write_text(json.dumps({"salt": salt.hex(), "keys": keys.hex()}))
-    KEYFILE.chmod(0o600)
+    KEYFILE.chmod(0o600)                                          # (no effect on Windows; the file is in your own profile)
 
 
 def unlock(blob):
@@ -166,14 +157,61 @@ def put_skills(plain_zip):
     return info["version"], changed, notes
 
 
+GEMINI_DIRS = [HOME / ".gemini" / "antigravity" / "skills", HOME / ".gemini" / "config" / "skills", HOME / ".gemini" / "skills"]
+
+
+def link_for_antigravity(names):
+    """Antigravity reads skills from ~/.gemini/...: point its folders at the installed skills (only if Antigravity is there)."""
+    if not (HOME / ".gemini").exists():
+        return []
+    made = []
+    for d in GEMINI_DIRS:
+        d.mkdir(parents=True, exist_ok=True)
+        for n in names:
+            link, target = d / n, SKILLS / n
+            if link.is_symlink() or (link.exists() and _is_junction(link)):
+                continue                                          # already points at ~/.claude/skills
+            if link.exists():
+                continue                                          # a real folder of the user's own: leave it
+            try:
+                if os.name == "nt":
+                    import _winapi
+                    _winapi.CreateJunction(str(target), str(link))   # junction: no admin rights needed
+                else:
+                    link.symlink_to(os.path.relpath(target, d))
+                made.append(str(link))
+            except OSError:
+                shutil.copytree(target, link)                     # last resort: a copy (refreshed at each update)
+                (link / ".reel-edit-copy").touch()
+                made.append(str(link))
+    return made
+
+
+def _is_junction(p):
+    try:
+        return os.name == "nt" and bool(os.lstat(p).st_file_attributes & 0x400)   # FILE_ATTRIBUTE_REPARSE_POINT
+    except (OSError, AttributeError):
+        return False
+
+
+def refresh_copies(names):
+    for d in GEMINI_DIRS:
+        for n in names:
+            c = d / n
+            if (c / ".reel-edit-copy").exists():
+                shutil.rmtree(c); shutil.copytree(SKILLS / n, c); (c / ".reel-edit-copy").touch()
+
+
 def install(path=None):
     blob = pathlib.Path(path).read_bytes() if path else get(f"https://github.com/{REPO}/releases/latest/download/kit.enc")
     version, changed, _ = put_skills(unlock(blob))
     print(f"Installed reel-edit kit {version}: {', '.join(changed)}")
+    if link_for_antigravity(changed):
+        print("Also available in Antigravity (linked into ~/.gemini/.../skills).")
     setup = SKILLS / "reel-edit" / "scripts" / "setup_tools.py"
     if setup.exists() and "--no-setup" not in sys.argv:
         subprocess.run([sys.executable, str(setup)])
-    print("\nDone. In Claude Code, type /reel-edit and give it your raw video. It updates itself from GitHub.")
+    print("\nDone. In Claude Code (or Antigravity), type /reel-edit or ask to edit a reel, and give it your raw video. It updates itself from GitHub.")
 
 
 def update(force=False):
@@ -201,6 +239,7 @@ def update(force=False):
         print(f"reel-edit: download failed ({e.__class__.__name__}); carrying on with {old}."); return
     version, changed, notes = put_skills(unlock(blob))
     print(f"reel-edit: updated to {version} ({', '.join(changed)}). Previous copies: {BACKUP}")
+    link_for_antigravity(changed); refresh_copies(changed)
     if vtuple(version) < vtuple(latest):                          # the release was still uploading: check again next run
         STAMP.unlink(missing_ok=True)
     sect = re.split(r"\n(?=## )", notes)

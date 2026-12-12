@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6 (2026-12-12)
+- Windows support (same password and Yes / Not now pop-ups; one PowerShell command or install.cmd; Python offered if missing; free Inter font for caption2) and Antigravity support (skills linked into Antigravity's skill folders)
+- Updated: caption2, reel-edit, wave-broll
+
 ## 1.0.5 (2026-12-12)
 - The kit is now password-locked: you type the kit password once at install, then updates arrive without asking
 - Updated: reel-edit
