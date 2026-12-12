@@ -183,7 +183,7 @@ def update(force=False):
         print("reel-edit: update check off (author copy)."); return
     if not kit.get("locked"):
         print("reel-edit: the kit is now password-locked; unlocking the latest version ...")
-        force, kit["version"] = True, "0"
+        force, kit["notes_from"], kit["version"] = True, kit.get("version", "0"), "0"
     if not force and STAMP.exists() and time.time() - STAMP.stat().st_mtime < DAY:
         print(f"reel-edit {kit.get('version')}: checked recently."); return
     old = kit.get("version", "0")
@@ -204,7 +204,7 @@ def update(force=False):
     if vtuple(version) < vtuple(latest):                          # the release was still uploading: check again next run
         STAMP.unlink(missing_ok=True)
     sect = re.split(r"\n(?=## )", notes)
-    new = [x for x in sect if x.startswith("## ") and vtuple(old) < vtuple(x.split("\n", 1)[0]) <= vtuple(version)]
+    new = [x for x in sect if x.startswith("## ") and vtuple(kit.get("notes_from", old)) < vtuple(x.split("\n", 1)[0]) <= vtuple(version)]
     if new:
         print("What's new:\n" + "\n".join(x.strip() for x in new[:3]))
     print("reel-edit: re-read SKILL.md before continuing (it may have changed).")

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5 (2026-12-12)
+- The kit is now password-locked: you type the kit password once at install, then updates arrive without asking
+- Updated: reel-edit
+
 ## 1.0.4 (2026-12-11)
 - Chalkboard style: Claude now makes the 2 ChatGPT photos itself (picks a calm frame from your clip, attaches it, prompts for this speaker, saves). Free plan is enough.
 - Updated: caption2
