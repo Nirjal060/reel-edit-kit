@@ -1,0 +1,21 @@
+# Files that stay on the author's machine (licence doesn't allow sharing, or made per machine).
+# One rsync exclude pattern per line, relative to each skill folder. publish.py never copies these.
+/fonts/sans.otf
+/fonts/sans.ttf
+/fonts/serif-italic.otf
+/fonts/serif-italic.ttf
+/kit.json
+/.last-update-check
+/demos/styles.html
+.venv/
+node_modules/
+.installed
+.git/
+__pycache__/
+*.pyc
+.DS_Store
+out/
+caps/
+*.mp4
+*.mov
+*.m4a
